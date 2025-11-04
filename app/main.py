@@ -1,7 +1,8 @@
 """Main FastAPI application for PDF table extraction service."""
 
 import logging
-from fastapi import FastAPI, File, UploadFile, HTTPException, status
+from typing import Optional
+from fastapi import FastAPI, File, UploadFile, HTTPException, status, Header
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -34,6 +35,35 @@ app.add_middleware(
 )
 
 
+def verify_security_key(x_api_key: Optional[str] = Header(None, alias="X-API-Key")):
+    """
+    Verify the security key from request headers.
+    
+    Args:
+        x_api_key: API key from X-API-Key header
+        
+    Raises:
+        HTTPException: If security key is required but missing or invalid
+    """
+    # If security key is configured, validate it
+    if settings.security_key:
+        if not x_api_key:
+            logger.warning("Request rejected: Missing API key")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Missing API key. Please provide X-API-Key header."
+            )
+        
+        if x_api_key != settings.security_key:
+            logger.warning("Request rejected: Invalid API key")
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Invalid API key"
+            )
+    # If no security key configured, allow all requests
+    return True
+
+
 @app.get("/health", response_model=HealthResponse, tags=["Health"])
 async def health_check():
     """
@@ -50,7 +80,8 @@ async def health_check():
 
 @app.post("/extract-tables", response_model=ExtractionResponse, tags=["Extraction"])
 async def extract_tables(
-    file: UploadFile = File(..., description="Single-page PDF file")
+    file: UploadFile = File(..., description="Single-page PDF file"),
+    x_api_key: Optional[str] = Header(None, alias="X-API-Key")
 ):
     """
     Extract tabular data from a single-page PDF file.
@@ -61,6 +92,7 @@ async def extract_tables(
     
     Args:
         file: Uploaded PDF file (max 10MB)
+        x_api_key: API key for authentication (required if SECURITY_KEY is set)
         
     Returns:
         ExtractionResponse containing:
@@ -72,6 +104,9 @@ async def extract_tables(
     Raises:
         HTTPException: If file validation fails or extraction errors occur
     """
+    # Verify security key
+    verify_security_key(x_api_key)
+    
     # Validate file type
     if not file.content_type == "application/pdf":
         logger.warning(f"Invalid file type uploaded: {file.content_type}")

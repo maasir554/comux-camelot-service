@@ -1,5 +1,6 @@
 """Application configuration settings."""
 
+from typing import Optional
 from pydantic_settings import BaseSettings
 
 
@@ -11,6 +12,7 @@ class Settings(BaseSettings):
     env: str = "development"
     log_level: str = "info"
     max_file_size: int = 10 * 1024 * 1024  # 10MB
+    security_key: Optional[str] = None  # Security key for API authentication
     
     class Config:
         env_file = ".env"

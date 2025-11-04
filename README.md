@@ -78,13 +78,24 @@ Extract tabular data from a single-page PDF file.
 **Request:**
 - Method: `POST`
 - Content-Type: `multipart/form-data`
+- Headers:
+  - `X-API-Key` (optional): API key for authentication (required if `SECURITY_KEY` is set)
 - Body Parameter:
   - `file` (required): PDF file (max 10MB)
 
-**cURL Example:**
+**cURL Example (without authentication):**
 ```bash
 curl -X POST "http://localhost:8000/extract-tables" \
   -H "accept: application/json" \
+  -H "Content-Type: multipart/form-data" \
+  -F "file=@sample.pdf"
+```
+
+**cURL Example (with authentication):**
+```bash
+curl -X POST "http://localhost:8000/extract-tables" \
+  -H "accept: application/json" \
+  -H "X-API-Key: your-secret-api-key" \
   -H "Content-Type: multipart/form-data" \
   -F "file=@sample.pdf"
 ```
@@ -132,8 +143,23 @@ curl -X POST "http://localhost:8000/extract-tables" \
 }
 ```
 
+**Authentication Error Response:**
+```json
+{
+  "detail": "Missing API key. Please provide X-API-Key header."
+}
+```
+
+```json
+{
+  "detail": "Invalid API key"
+}
+```
+
 **Status Codes:**
 - `200 OK`: Request processed successfully (check `success` field for extraction result)
+- `401 Unauthorized`: Missing API key (when authentication is enabled)
+- `403 Forbidden`: Invalid API key (when authentication is enabled)
 
 **Response Schema:**
 
@@ -296,6 +322,40 @@ Configure the service using environment variables:
 |----------|---------|-------------|
 | `ENV` | development | Environment (development/production) |
 | `LOG_LEVEL` | info | Logging level (debug/info/warning/error) |
+| `SECURITY_KEY` | None | API key for authentication (optional) |
+
+### Security Configuration
+
+The service supports optional API key authentication:
+
+1. **No Authentication (Default):** If `SECURITY_KEY` is not set, all requests are allowed without authentication.
+
+2. **API Key Authentication:** Set `SECURITY_KEY` environment variable to enable authentication:
+
+```bash
+# .env file
+SECURITY_KEY=your-secret-api-key-here
+```
+
+Or via docker-compose:
+```bash
+SECURITY_KEY=your-secret-key docker-compose up -d
+```
+
+When authentication is enabled, clients must include the `X-API-Key` header in all requests to `/extract-tables`:
+
+```bash
+curl -X POST "http://localhost:8000/extract-tables" \
+  -H "X-API-Key: your-secret-api-key-here" \
+  -F "file=@sample.pdf"
+```
+
+Or using the test script:
+```bash
+API_KEY=your-secret-api-key ./test_api.sh extract sample.pdf
+```
+
+**Note:** The health check endpoint (`/health`) and root endpoint (`/`) do not require authentication.
 
 ## Logging
 

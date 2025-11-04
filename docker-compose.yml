@@ -11,6 +11,7 @@ services:
     environment:
       - ENV=production
       - LOG_LEVEL=info
+      - SECURITY_KEY=${SECURITY_KEY:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
