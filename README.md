@@ -238,7 +238,7 @@ All errors return a structured response with `success: false` and a descriptive 
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/maasir554/comux-camelot-service.git
 cd comux-camelot-service
 ```
 
@@ -309,8 +309,7 @@ Log format: `%(asctime)s - %(name)s - %(levelname)s - %(message)s`
 
 ## License
 
-Proprietary - Comux
+MIT License
 
-## Support
+Copyright © 2025 Mohammad Maasir - Comux
 
-For issues or questions, please contact the development team.
